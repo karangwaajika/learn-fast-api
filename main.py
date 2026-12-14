@@ -33,6 +33,7 @@ async def get_band(band_id: int) -> dict:
         raise HTTPException(status_code=404, detail="Band not found")
     return band
 
+# use of bult-in Exception
 @app.get("/bands/sex/{sex}")
 async def get_band_by_sex(sex: UserSex) -> dict:
     band = next((b for b in bands if b["sex"] == sex.value), None)
