@@ -1,12 +1,17 @@
+from typing import Annotated
+
 from pydantic import BaseModel, Field, field_validator
 from enum import Enum
+
+
+NonEmptyStr = Annotated[str, Field(min_length=1)]
 
 class UserSex(Enum):
     MALE = "Male"
     FEMALE = "Female"
 
 class BandBaseRequest(BaseModel):
-    name: str = Field(min_length=1)
+    name: NonEmptyStr
     age: int = Field(gt=0)
     sex: UserSex
     albums: list[Album] = []
@@ -25,4 +30,4 @@ class BandResponse(BandBaseRequest):
 
 class Album(BaseModel):
     id: int = Field(gt=0)
-    name: str = Field(min_length=1)
+    name: NonEmptyStr
