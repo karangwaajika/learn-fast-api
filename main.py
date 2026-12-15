@@ -23,9 +23,17 @@ async def root():
 async def say_hello(name: str):
     return {"message": f"Hello {name}"}
 
+# whenever there is parameter on get method it's a url query
 @app.get("/bands")
-async def get_bands() -> list[BandRequest]:
-    return [BandRequest(**band) for band in bands]
+async def get_bands(sex: UserSex | None = None, has_album: bool = False) -> list[BandRequest]:
+    band_list = [BandRequest(**band) for band in bands ]
+
+    if sex:
+        band_list= [ band for band in band_list if band.sex == sex.value]
+    if has_album:
+        band_list = [band for band in band_list if len(band.albums) > 0]
+
+    return band_list
 
 @app.get("/bands/{band_id}")
 async def get_band(band_id: int) -> dict:
