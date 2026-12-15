@@ -1,6 +1,8 @@
 from fastapi import FastAPI, HTTPException
 from enum import Enum
 
+from schemas import BandRequest
+
 app = FastAPI()
 
 bands: list[dict] = [
@@ -12,7 +14,6 @@ class UserSex(Enum):
     MALE = "male"
     FEMALE = "female"
 
-
 @app.get("/")
 async def root():
     return {"message": "Hello World"}
@@ -23,8 +24,8 @@ async def say_hello(name: str):
     return {"message": f"Hello {name}"}
 
 @app.get("/bands")
-async def get_bands() -> list[dict]:
-    return bands
+async def get_bands() -> list[BandRequest]:
+    return [BandRequest(**band) for band in bands]
 
 @app.get("/bands/{band_id}")
 async def get_band(band_id: int) -> dict:
