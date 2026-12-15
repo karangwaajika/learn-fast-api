@@ -1,15 +1,23 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from enum import Enum
 
 class UserSex(Enum):
-    MALE = "male"
-    FEMALE = "female"
+    MALE = "Male"
+    FEMALE = "Female"
 
 class BandBaseRequest(BaseModel):
     name: str = Field(min_length=1)
     age: int = Field(gt=0)
-    sex: UserSex = Field(min_length=1, default=UserSex.MALE)
+    sex: UserSex
     albums: list[Album] = []
+
+    @field_validator("sex", mode="before")
+    @classmethod
+    def title_case_sex(cls, value):
+        print("validator got:", repr(value), type(value))
+        if isinstance(value, str):
+            return value.title()
+        return value
 
 class BandResponse(BandBaseRequest):
     id: int = Field(gt=0)
