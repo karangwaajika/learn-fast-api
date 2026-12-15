@@ -1,7 +1,7 @@
 from fastapi import FastAPI, HTTPException
 from enum import Enum
 
-from schemas import BandRequest
+from schemas import BandBaseRequest, BandResponse
 
 app = FastAPI()
 
@@ -25,8 +25,8 @@ async def say_hello(name: str):
 
 # whenever there is parameter on get method it's a url query
 @app.get("/bands")
-async def get_bands(sex: UserSex | None = None, has_album: bool = False) -> list[BandRequest]:
-    band_list = [BandRequest(**band) for band in bands ]
+async def get_bands(sex: UserSex | None = None, has_album: bool = False) -> list[BandBaseRequest]:
+    band_list = [BandBaseRequest(**band) for band in bands ]
 
     if sex:
         band_list= [ band for band in band_list if band.sex == sex.value]
@@ -49,6 +49,11 @@ async def get_band_by_sex(sex: UserSex) -> dict:
     if band is None:
         raise HTTPException(status_code=404, detail="Band not found")
     return band
+
+# Normal Post request
+@app.post("/bands")
+async def create_band(band: BandBaseRequest) -> BandResponse:
+    return BandResponse(id=1, **band.model_dump())
 
 
 
