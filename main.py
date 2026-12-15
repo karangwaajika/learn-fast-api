@@ -6,7 +6,7 @@ from schemas import BandRequest
 app = FastAPI()
 
 bands: list[dict] = [
-    {"id": 1,"name": "ajika", "age": 23, "sex": "male" },
+    {"id": 1,"name": "ajika", "age": 23, "sex": "male", "albums": [{"id": 2,"name": "WPointM"}] },
     {"id":2 ,"name": "john", "age": 22, "sex": "female" },
 ]
 
