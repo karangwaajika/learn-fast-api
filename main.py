@@ -1,9 +1,23 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends
 from enum import Enum
+from contextlib import asynccontextmanager
+from sqlmodel import Session, select
+from typing import Annotated
+
+from database import engine, get_session
+from models import User, SQLModel
 
 from schemas import BandBaseRequest, BandResponse
 
-app = FastAPI()
+# Create the tables on startup
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    SQLModel.metadata.create_all(engine)   # runs once at startup, but it will change or remove for prod
+    yield
+
+app = FastAPI(lifespan=lifespan)
+
+SessionDep = Annotated[Session, Depends(get_session)] # create dependency
 
 bands: list[dict] = [
     {"id": 1,"name": "ajika", "age": 23, "sex": "male", "albums": [{"id": 2,"name": "WPointM"}] },
