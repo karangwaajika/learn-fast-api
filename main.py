@@ -6,7 +6,7 @@ from typing import Annotated
 from database import get_session
 from models import User
 
-from schemas import BandBaseRequest, BandResponse
+from schemas import BandBaseRequest, BandResponse, UserRequest, UserResponse
 
 # Schema is managed by Alembic: run `alembic upgrade head` before starting the app
 app = FastAPI()
@@ -62,6 +62,14 @@ async def get_band_by_sex(sex: UserSex) -> dict:
 @app.post("/bands")
 async def create_band(band: BandBaseRequest) -> BandResponse:
     return BandResponse(id=1, **band.model_dump())
+
+@app.post("/user")
+async def create_user(user: UserRequest, session: SessionDep) -> UserResponse:
+    user = User.model_validate(user)
+    session.add(user)
+    session.commit()
+    session.refresh(user)
+    return UserResponse(**user.model_dump())
 
 
 

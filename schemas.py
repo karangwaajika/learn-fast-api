@@ -31,3 +31,13 @@ class BandResponse(BandBaseRequest):
 class Album(BaseModel):
     id: int = Field(gt=0)
     name: NonEmptyStr
+
+class UserRequest(BaseModel):
+    name: NonEmptyStr
+    email: str = Field(unique=True, index=True)
+    address: str = Field(min_length=1, max_length=100)
+
+class UserResponse(BaseModel):
+    name: NonEmptyStr
+    email: str = Field(unique=True, index=True)
+    address: str = Field(min_length=1, max_length=100)
