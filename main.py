@@ -4,9 +4,9 @@ from sqlmodel import Session, select
 from typing import Annotated
 
 from database import get_session
-from models import User
+from models import User, Department
 
-from schemas import BandBaseRequest, BandResponse, UserRequest, UserResponse
+from schemas import BandBaseRequest, BandResponse, UserRequest, UserResponse, DepartmentResponse, DepartmentRequest
 
 # Schema is managed by Alembic: run `alembic upgrade head` before starting the app
 app = FastAPI()
@@ -70,6 +70,16 @@ async def create_user(user: UserRequest, session: SessionDep) -> UserResponse:
     session.commit()
     session.refresh(user)
     return UserResponse(**user.model_dump())
+
+
+@app.post("/department")
+async def create_department(department: DepartmentRequest, session: SessionDep) -> DepartmentResponse:
+    department  = Department.model_validate(department)
+    session.add(department)
+    session.commit()
+    session.refresh(department)
+    return DepartmentResponse(**department.model_dump())
+
 
 
 

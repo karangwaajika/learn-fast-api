@@ -41,3 +41,11 @@ class UserResponse(BaseModel):
     name: NonEmptyStr
     email: str = Field(unique=True, index=True)
     address: str = Field(min_length=1, max_length=100)
+
+
+class DepartmentRequest(BaseModel):
+    name: NonEmptyStr
+    description: str = Field(min_length=1, max_length=100)
+
+class DepartmentResponse(DepartmentRequest):
+    id: int = Field(gt=0)

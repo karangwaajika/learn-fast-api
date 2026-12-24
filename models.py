@@ -16,7 +16,7 @@ PrimaryKeyIntIncrement = Annotated[int, Field(default=None, primary_key=True)]
 
 class Department(SQLModel, table=True):
     id: PrimaryKeyIntIncrement
-    name: str = Field(min_length=1, max_length=100)
+    name: str = Field(unique=True, min_length=1, max_length=100)
     description: str = Field(min_length=1, max_length=100)
 
     # ONE department -> MANY users. Python-only attribute, no column in the DB.
