@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from enum import Enum
 
 
@@ -36,11 +36,19 @@ class UserRequest(BaseModel):
     name: NonEmptyStr
     email: str = Field(unique=True, index=True)
     address: str = Field(min_length=1, max_length=100)
+    # Client sends just the id of the department (not a whole department object)
+    department_id: int | None = None
 
 class UserResponse(BaseModel):
+    # from_attributes: build this DTO by reading attributes from the User entity,
+    # including the `department` relationship (model_dump() would skip it)
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int = Field(gt=0)
     name: NonEmptyStr
     email: str = Field(unique=True, index=True)
     address: str = Field(min_length=1, max_length=100)
+    department: DepartmentResponse | None = None
 
 
 class DepartmentRequest(BaseModel):
@@ -48,4 +56,7 @@ class DepartmentRequest(BaseModel):
     description: str = Field(min_length=1, max_length=100)
 
 class DepartmentResponse(DepartmentRequest):
+    # needed so UserResponse can build its nested `department` from the Department entity
+    model_config = ConfigDict(from_attributes=True)
+
     id: int = Field(gt=0)

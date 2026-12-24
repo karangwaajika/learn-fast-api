@@ -65,11 +65,36 @@ async def create_band(band: BandBaseRequest) -> BandResponse:
 
 @app.post("/user")
 async def create_user(user: UserRequest, session: SessionDep) -> UserResponse:
-    user = User.model_validate(user)
-    session.add(user)
+    # Check the department exists first: SQLite does not enforce foreign keys by default,
+    # so without this a user could point to a department that doesn't exist.
+    if user.department_id is not None and session.get(Department, user.department_id) is None:
+        raise HTTPException(status_code=404, detail="Department not found")
+
+    user = User.model_validate(user) # it's just mapping each field with value so depart_id = mapped to be stored in DB
+    session.add(user)                # at this point the department object isn't loaded yet
     session.commit()
     session.refresh(user)
-    return UserResponse(**user.model_dump())
+    # model_validate reads user.department (lazy-loaded, session is still open);
+    """UserResponse(**user.model_dump()) would lose it, as relationships aren't dumped: meaning model_dump
+    
+
+model_dump(): "give me your fields"
+
+model_dump() turns the User into a dict, but only from what Pydantic counts as fields. SQLModel splits the class attributes into two groups:
+
+class User(SQLModel, table=True):
+    id: ...                # ┐
+    name: ...              # │ Pydantic fields (DB columns)
+    email: ...             # │ → included in model_dump()
+    address: ...           # │
+    department_id: ...     # ┘
+    department: ... = Relationship(...)   # NOT a Pydantic field: SQLModel keeps
+                                          # relationships separately for SQLAlchemy
+
+So model_dump() never includes department.
+    """
+
+    return UserResponse.model_validate(user) # this is where the loading comes from
 
 
 @app.post("/department")
