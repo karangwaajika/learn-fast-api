@@ -6,7 +6,7 @@ from typing import Annotated
 from database import get_session
 from models import User, Department
 
-from schemas import BandBaseRequest, BandResponse, UserRequest, UserResponse, DepartmentResponse, DepartmentRequest
+from schemas import BandBaseRequest, BandResponse, UserRequest, UserResponse, DepartmentResponse, DepartmentRequest, DepartmentWithUsersResponse
 
 # Schema is managed by Alembic: run `alembic upgrade head` before starting the app
 app = FastAPI()
@@ -113,4 +113,15 @@ async def get_user(user_id: int, session: SessionDep) -> UserResponse:
     if user is None:
         raise HTTPException(status_code=404, detail="User not found")
     return UserResponse.model_validate(user)
+
+
+@app.get("/department/{department_id}")
+async def get_department(department_id: int, session: SessionDep) -> DepartmentWithUsersResponse:
+    department = session.get(Department, department_id)
+
+    if department is None:
+        raise HTTPException(status_code=404, detail="Department not found")
+    # model_validate reads department.users -> lazy SELECT * FROM user WHERE department_id = ?
+    # each user is turned into a UserSummary (no department inside, so no loop)
+    return DepartmentWithUsersResponse.model_validate(department)
 

@@ -60,3 +60,20 @@ class DepartmentResponse(DepartmentRequest):
     model_config = ConfigDict(from_attributes=True)
 
     id: int = Field(gt=0)
+
+
+class UserSummary(BaseModel):
+    # A user as shown INSIDE a department: no `department` field,
+    # so department -> users -> department ... can't loop.
+    # Same idea as @JsonIgnoreProperties("department") in Spring.
+    # if we use a dto that has department it will lead to infinite recursion. got it kbs
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    email: str
+    address: str
+
+class DepartmentWithUsersResponse(DepartmentResponse):
+    # inherits id, name, description (+ from_attributes) from DepartmentResponse
+    users: list[UserSummary] = []
