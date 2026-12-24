@@ -106,5 +106,11 @@ async def create_department(department: DepartmentRequest, session: SessionDep) 
     return DepartmentResponse(**department.model_dump())
 
 
+@app.get("/user/{user_id}")
+async def get_user(user_id: int, session: SessionDep) -> UserResponse:
+    user = session.get(User, user_id)
 
+    if user is None:
+        raise HTTPException(status_code=404, detail="User not found")
+    return UserResponse.model_validate(user)
 
