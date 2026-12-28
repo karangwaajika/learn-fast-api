@@ -5,7 +5,8 @@ This file does NOT import `app` from main.py (that would be a circular import:
 main imports this file, this file imports main). Instead, main.py passes its
 `app` in by calling register_exception_handlers(app).
 
-Every handler returns the same JSON shape: {"detail": ...}
+Every handler returns the same ApiResponse shape (see api_response.py):
+{"success": false, "message": ..., "data": null, "errors": [...] or null}
 
 Which handler runs? FastAPI picks the MOST SPECIFIC class that matches the
 exception (like Spring), not the first one registered. E.g. a duplicate email
@@ -15,19 +16,22 @@ handler wins.
 import logging
 
 from fastapi import FastAPI, Request, status
-from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from api_response import ApiResponse, ErrorDetail
 from custom_exception import AppException
 
 logger = logging.getLogger(__name__)
 
 
-def error_response(status_code: int, detail) -> JSONResponse:
-    return JSONResponse(status_code=status_code, content={"detail": detail})
+# Every handler below goes through this, so ALL errors share the ApiResponse format.
+# Changing the error format later = changing this one function.
+def error_response(status_code: int, message: str, errors: list[ErrorDetail] | None = None) -> JSONResponse:
+    body = ApiResponse.fail(message=message, errors=errors)
+    return JSONResponse(status_code=status_code, content=body.model_dump(mode="json"))
 
 
 # 1. Our own business errors (NotFoundException, ...): status and message come from the exception
@@ -39,7 +43,7 @@ async def app_exception_handler(request: Request, exc: AppException) -> JSONResp
 #    (404 unknown URL, 405 wrong method). Registered on Starlette's HTTPException,
 #    the parent of fastapi.HTTPException, so it catches both.
 async def http_exception_handler(request: Request, exc: StarletteHTTPException) -> JSONResponse:
-    response = error_response(exc.status_code, exc.detail)
+    response = error_response(exc.status_code, str(exc.detail))
     if exc.headers:  # e.g. 401 responses carry a WWW-Authenticate header
         response.headers.update(exc.headers)
     return response
@@ -49,7 +53,16 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException) 
 #    Like Spring's MethodArgumentNotValidException. Keeps the list of errors so the client
 #    knows which field is wrong.
 async def validation_exception_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
-    return error_response(status.HTTP_422_UNPROCESSABLE_CONTENT, jsonable_encoder(exc.errors()))
+    # Pydantic gives e.g. {"loc": ("body", "email"), "msg": "Field required", ...}
+    # -> we turn it into {"field": "email", "message": "Field required"}
+    errors = [
+        ErrorDetail(
+            field=".".join(str(part) for part in err["loc"][1:]) or str(err["loc"][0]),  # drop "body"/"path"/"query"
+            message=err["msg"],
+        )
+        for err in exc.errors()
+    ]
+    return error_response(status.HTTP_422_UNPROCESSABLE_CONTENT, "Validation failed", errors)
 
 
 # 4. Database constraint broken: duplicate unique value (email), bad foreign key, NOT NULL...

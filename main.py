@@ -5,6 +5,7 @@ from enum import Enum
 from sqlmodel import Session, select
 from typing import Annotated
 
+from api_response import ApiResponse
 from custom_exception import NotFoundException
 from database import get_session
 from exception_handlers import register_exception_handlers
@@ -74,8 +75,8 @@ async def get_band_by_sex(sex: UserSex) -> dict:
 async def create_band(band: BandBaseRequest) -> BandResponse:
     return BandResponse(id=1, **band.model_dump())
 
-@app.post("/user")
-async def create_user(user: UserRequest, session: SessionDep) -> UserResponse:
+@app.post("/user", status_code=201)  # 201 Created, like ResponseEntity.status(HttpStatus.CREATED)
+async def create_user(user: UserRequest, session: SessionDep) -> ApiResponse[UserResponse]:
     # Check the department exists first: SQLite does not enforce foreign keys by default,
     # so without this a user could point to a department that doesn't exist.
     if user.department_id is not None and session.get(Department, user.department_id) is None:
@@ -105,20 +106,22 @@ class User(SQLModel, table=True):
 So model_dump() never includes department.
     """
 
-    return UserResponse.model_validate(user) # this is where the loading comes from
+    # UserResponse.model_validate(user) is where the department loading comes from;
+    # ApiResponse.ok wraps it in the agreed format
+    return ApiResponse.ok(UserResponse.model_validate(user), "User created")
 
 
-@app.post("/department")
-async def create_department(department: DepartmentRequest, session: SessionDep) -> DepartmentResponse:
+@app.post("/department", status_code=201)
+async def create_department(department: DepartmentRequest, session: SessionDep) -> ApiResponse[DepartmentResponse]:
     department  = Department.model_validate(department)
     session.add(department)
     session.commit()
     session.refresh(department)
-    return DepartmentResponse(**department.model_dump())
+    return ApiResponse.ok(DepartmentResponse(**department.model_dump()), "Department created")
 
 
 @app.get("/user/{user_id}")
-async def get_user(user_id: int, session: SessionDep) -> UserResponse:
+async def get_user(user_id: int, session: SessionDep) -> ApiResponse[UserResponse]:
     # %s placeholders, not an f-string: the message is only built if this level is enabled
     # (same as SLF4J's log.info("Fetching user id={}", userId))
     logger.info("Fetching user id=%s", user_id)
@@ -130,16 +133,16 @@ async def get_user(user_id: int, session: SessionDep) -> UserResponse:
         raise NotFoundException("User", user_id)
 
     logger.debug("Found user id=%s email=%s", user.id, user.email)  # hidden at INFO level
-    return UserResponse.model_validate(user)
+    return ApiResponse.ok(UserResponse.model_validate(user), "User retrieved")
 
 
 @app.get("/department/{department_id}")
-async def get_department(department_id: int, session: SessionDep) -> DepartmentWithUsersResponse:
+async def get_department(department_id: int, session: SessionDep) -> ApiResponse[DepartmentWithUsersResponse]:
     department = session.get(Department, department_id)
 
     if department is None:
         raise HTTPException(status_code=404, detail="Department not found")
     # model_validate reads department.users -> lazy SELECT * FROM user WHERE department_id = ?
     # each user is turned into a UserSummary (no department inside, so no loop)
-    return DepartmentWithUsersResponse.model_validate(department)
+    return ApiResponse.ok(DepartmentWithUsersResponse.model_validate(department), "Department retrieved")
 
