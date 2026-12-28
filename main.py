@@ -3,13 +3,16 @@ from enum import Enum
 from sqlmodel import Session, select
 from typing import Annotated
 
+from custom_exception import NotFoundException
 from database import get_session
+from exception_handlers import register_exception_handlers
 from models import User, Department
 
 from schemas import BandBaseRequest, BandResponse, UserRequest, UserResponse, DepartmentResponse, DepartmentRequest, DepartmentWithUsersResponse
 
 # Schema is managed by Alembic: run `alembic upgrade head` before starting the app
 app = FastAPI()
+register_exception_handlers(app)  # handlers live in exception_handlers.py
 
 SessionDep = Annotated[Session, Depends(get_session)] # create dependency
 
@@ -111,7 +114,8 @@ async def get_user(user_id: int, session: SessionDep) -> UserResponse:
     user = session.get(User, user_id)
 
     if user is None:
-        raise HTTPException(status_code=404, detail="User not found")
+        # raise HTTPException(status_code=404, detail="User not found")
+        raise NotFoundException("User", user_id)
     return UserResponse.model_validate(user)
 
 
