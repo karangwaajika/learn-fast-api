@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import FastAPI, HTTPException, Depends
 from enum import Enum
 from sqlmodel import Session, select
@@ -6,9 +8,15 @@ from typing import Annotated
 from custom_exception import NotFoundException
 from database import get_session
 from exception_handlers import register_exception_handlers
+from logging_config import setup_logging
 from models import User, Department
 
 from schemas import BandBaseRequest, BandResponse, UserRequest, UserResponse, DepartmentResponse, DepartmentRequest, DepartmentWithUsersResponse
+
+setup_logging()  # configure logging once, before anything logs
+# One logger per file, named after the module ("main"),
+# like LoggerFactory.getLogger(MyController.class) or Lombok's @Slf4j
+logger = logging.getLogger(__name__)
 
 # Schema is managed by Alembic: run `alembic upgrade head` before starting the app
 app = FastAPI()
@@ -111,11 +119,17 @@ async def create_department(department: DepartmentRequest, session: SessionDep) 
 
 @app.get("/user/{user_id}")
 async def get_user(user_id: int, session: SessionDep) -> UserResponse:
+    # %s placeholders, not an f-string: the message is only built if this level is enabled
+    # (same as SLF4J's log.info("Fetching user id={}", userId))
+    logger.info("Fetching user id=%s", user_id)
     user = session.get(User, user_id)
 
     if user is None:
+        logger.warning("User id=%s not found", user_id)
         # raise HTTPException(status_code=404, detail="User not found")
         raise NotFoundException("User", user_id)
+
+    logger.debug("Found user id=%s email=%s", user.id, user.email)  # hidden at INFO level
     return UserResponse.model_validate(user)
 
 
