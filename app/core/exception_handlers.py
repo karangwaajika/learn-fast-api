@@ -5,7 +5,7 @@ This file does NOT import `app` from main.py (that would be a circular import:
 main imports this file, this file imports main). Instead, main.py passes its
 `app` in by calling register_exception_handlers(app).
 
-Every handler returns the same ApiResponse shape (see api_response.py):
+Every handler returns the same ApiResponse shape (see app/schemas/common.py):
 {"success": false, "message": ..., "data": null, "errors": [...] or null}
 
 Which handler runs? FastAPI picks the MOST SPECIFIC class that matches the
@@ -21,8 +21,8 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from api_response import ApiResponse, ErrorDetail
-from custom_exception import AppException
+from app.core.exceptions import AppException
+from app.schemas.common import ApiResponse, ErrorDetail
 
 logger = logging.getLogger(__name__)
 

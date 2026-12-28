@@ -12,9 +12,12 @@ Success:                              Error:
 Like a generic ApiResponse<T> wrapper class in Spring:
   public ResponseEntity<ApiResponse<UserDto>> getUser(...) { return ok(ApiResponse.success(dto)); }
 """
-from typing import Any
+from typing import Annotated, Any
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+
+# Reusable field type shared by all schemas
+NonEmptyStr = Annotated[str, Field(min_length=1)]
 
 
 class ErrorDetail(BaseModel):

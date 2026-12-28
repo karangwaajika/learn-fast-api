@@ -1,20 +1,19 @@
-import os
 from logging.config import fileConfig
 
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 from sqlmodel import SQLModel
 
-from database import DATABASE_URL
-import models  # noqa: F401  -- import so every table registers on SQLModel.metadata
+from app.core.config import settings
+from app import models  # noqa: F401  -- app/models/__init__.py imports every table onto SQLModel.metadata
 
 config = context.config
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# Single source of truth for the DB URL: the app's database.py (overridable via env var)
-config.set_main_option("sqlalchemy.url", os.getenv("DATABASE_URL", DATABASE_URL))
+# Single source of truth for the DB URL: app/core/config.py (.env / DATABASE_URL env var override it)
+config.set_main_option("sqlalchemy.url", settings.database_url)
 
 # Metadata Alembic compares against when running `alembic revision --autogenerate`
 target_metadata = SQLModel.metadata
